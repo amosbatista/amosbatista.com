@@ -1,0 +1,33 @@
+<template>
+  <svg
+    class="email-icon"
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M3 5.5h18v13H3v-13Z"
+      fill="none"
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="1.8"
+    />
+    <path
+      d="m4 7 8 6 8-6"
+      fill="none"
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="1.8"
+    />
+  </svg>
+</template>
+
+<style scoped>
+.email-icon {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+</style>
