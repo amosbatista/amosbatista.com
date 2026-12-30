@@ -5,6 +5,7 @@ type Experience = {
   period: string
   details: string[]
   technologies: string[]
+  caseStudy?: string
 }
 
 type SkillGroup = {
@@ -52,7 +53,8 @@ const experiences: Experience[] = [
       'Refatoração, reestilização e implantação de acessibilidade na home page logada, usando Angular.',
       'Uso de Web Components para convivência com o sistema legado.',
     ],
-    technologies: ['Angular', 'Web Components', 'Acessibilidade'],
+    technologies: ['Angular', 'Web Components', 'NgRx', 'AWS Lambda', 'DynamoDB', 'Acessibilidade'],
+    caseStudy: '/portfolio/itau-retail-banking',
   },
   {
     company: 'Safra Bank',
@@ -201,6 +203,7 @@ useSeoMeta({
               <ul class="technology-list" aria-label="Tecnologias e áreas relacionadas">
                 <li v-for="technology in experience.technologies" :key="technology">{{ technology }}</li>
               </ul>
+              <NuxtLink v-if="experience.caseStudy" :to="experience.caseStudy" class="case-study-link" lang="en">View case study <span aria-hidden="true">&rarr;</span></NuxtLink>
             </article>
           </li>
         </ol>
@@ -288,6 +291,8 @@ useSeoMeta({
 </template>
 
 <style scoped>
+.case-study-link { display:inline-flex; gap:.5rem; align-items:center; color:var(--accent); margin-top:1.25rem; font-size:.9rem; font-weight:700; text-underline-offset:.25em; }
+.case-study-link:hover { color:var(--accent-secondary); }
 .resume-page {
   --page-bg: #0b0b0e;
   --surface: #15151b;
