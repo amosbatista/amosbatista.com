@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, provide, readonly, ref } from 'vue';
 import type { SpinableBounds } from '../interface/spinable';
 import { spinableContainerKey } from '../composables/useSpinable';
 
+const emit = defineEmits<{ resize: [bounds: SpinableBounds] }>();
 const stage = ref<HTMLDivElement | null>(null);
 const bounds = ref<SpinableBounds | null>(null);
 let observer: ResizeObserver | undefined;
@@ -13,6 +14,7 @@ function measure() {
   const height = stage.value.clientHeight;
   if (bounds.value?.width !== width || bounds.value?.height !== height) {
     bounds.value = { width, height };
+    emit('resize', { width, height });
   }
 }
 
