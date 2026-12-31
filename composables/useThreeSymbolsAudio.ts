@@ -3,7 +3,7 @@ import * as Tone from 'tone';
 import type { SpinableBounds, SpinableProps } from '../interface/spinable';
 import { CLOCK_HZ, gateOpen, voiceSettings, waveforms } from '../utils/threeSymbolsAudio';
 
-export function useThreeSymbolsAudio(pieces: SpinableProps[], bounds: Ref<SpinableBounds>) {
+export function useThreeSymbolsAudio(pieces: (SpinableProps & { rhythm: number })[], bounds: Ref<SpinableBounds>) {
   const playing = ref(false);
   const starting = ref(false);
   const error = ref('');
@@ -50,9 +50,9 @@ export function useThreeSymbolsAudio(pieces: SpinableProps[], bounds: Ref<Spinab
           if (!gain || !period) piece.blip = false;
         });
       });
-      let active = true;
+      let frame = 0;
       cleanup = () => {
-        active = false;
+        cancelAnimationFrame(frame);
         unwatch();
         nodes.reverse().forEach(node => node.dispose());
       };
@@ -67,17 +67,24 @@ export function useThreeSymbolsAudio(pieces: SpinableProps[], bounds: Ref<Spinab
             gate.gain.linearRampToValueAtTime(open ? 1 : 0, time + 0.003);
             voice.open = open;
           }
-          if (gain && period && tick % period === 0) {
-            Tone.getDraw().schedule(() => {
-              if (active && piece.turnedOn && voice.settings().period === period) piece.blip = true;
-            }, time);
-          }
+
         }
       }, CLOCK_HZ));
       const origin = Tone.now() + 0.03;
       //voices.forEach(v => v.osc.oscillator.start(origin));
       voices.forEach(v => v.osc.start(origin));
+      // Read the current audio phase each frame, skipping stale frames after a stall.
+      function draw() {
+        const tick = Math.floor((Tone.immediate() - origin) * CLOCK_HZ);
+        for (const voice of voices) {
+          const { piece } = voice;
+          const { period } = voice.settings();
+          piece.blip = tick >= 0 && piece.turnedOn && period > 0 && gateOpen(tick, period);
+        }
+        frame = requestAnimationFrame(draw);
+      }
       clock.start(origin);
+      draw();
       playing.value = true;
     } catch {
       if (cleanup) stop();

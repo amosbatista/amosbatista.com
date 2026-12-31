@@ -1,11 +1,11 @@
 <script setup lang="ts">
 
-import type { SpinableBounds, SpinableProps, SpinableSpinEvent } from '../../interface/spinable';
-import { voiceSettings, CLOCK_HZ } from '../../utils/threeSymbolsAudio';
+import type { SpinableBounds, SpinableProps } from '../../interface/spinable';
+import { createRhythmDial, voiceSettings, CLOCK_HZ } from '../../utils/threeSymbolsAudio';
 import { useThreeSymbolsAudio } from '../../composables/useThreeSymbolsAudio';
 
 
-interface Piece extends SpinableProps { id: string }
+interface Piece extends SpinableProps { id: string; rhythm: number }
 
 function initialPieces(): Piece[] {
   return ([
@@ -14,7 +14,7 @@ function initialPieces(): Piece[] {
     { id: 'square', type: 'square', color: 'blue', position: { x: 345, y: 85 } },
   ] as const).map((piece) => ({
     ...piece,
-    rotation: 0, turnedOn: true, blip: true, lockDrag: false, lockSpin: false,
+    rhythm: 0, rotation: 0, turnedOn: true, blip: false, lockDrag: false, lockSpin: false,
   }));
 }
 
@@ -29,9 +29,7 @@ watchEffect(() => {
   });
 });
 
-function onSpin(piece: Piece, event: SpinableSpinEvent) {
-  piece.rotation = Math.max(0, Math.min(360, piece.rotation + event.delta));
-}
+const dials = pieces.map(() => createRhythmDial());
 </script>
 
 <template>
@@ -48,17 +46,18 @@ function onSpin(piece: Piece, event: SpinableSpinEvent) {
       <SpinableContainer class="three-symbols-board" @resize="bounds = $event">
 
         <SpinableComponent
-          v-for="piece in pieces"
+          v-for="(piece, i) in pieces"
           :key="piece.id"
           v-model:position="piece.position"
-          :rotation="piece.rotation"
+          v-model:rotation="piece.rotation"
           v-model:blip="piece.blip"
           :type="piece.type"
           :color="piece.color"
           :turned-on="piece.turnedOn"
           :lock-drag="piece.lockDrag"
           :lock-spin="piece.lockSpin"
-          @spin="onSpin(piece, $event)"
+          @pointerdown.capture="dials[i].reset()"
+          @spin="piece.rhythm = dials[i].turn(piece.rhythm, $event.delta)"
         />
       </SpinableContainer>
     </div>
@@ -80,11 +79,17 @@ button { background: #253447; color: white; border: 0; border-radius: 6px; paddi
 ul { width: 100%; max-width: 600px; padding: 0; list-style: none; text-align: left; font-variant-numeric: tabular-nums; }
 li { padding: 8px 0; border-bottom: 1px solid #dce1e7; }
 strong { display: inline-block; width: 80px; font-weight: 600; text-transform: capitalize; }
-/* Leave half the shortest cycle free for the boolean animation reset. */
-.three-symbols-board :deep(.spinable--blip path) { animation-duration: 31.25ms; }
-@media (prefers-reduced-motion: reduce) {
-  .three-symbols-board :deep(.spinable--blip path) { animation-duration: 1ms; }
-}
+/* The audio clock controls both edges of the pulse. No animationend dependency. */
+/*.three-symbols-board :deep(.spinable--blip path) { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .three-symbols-board :deep(.spinable--blip .spinable__fill) {
+    fill: color-mix(in srgb, var(--spinable-fill-color) 25%, white 75%);
+  }
+  .three-symbols-board :deep(.spinable--blip .spinable__stroke),
+  .three-symbols-board :deep(.spinable--blip .spinable__marker) {
+    stroke: color-mix(in srgb, var(--spinable-stroke-color) 25%, white 75%);
+  }
+}*/
 
 .game {
   width: 100%;

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, inject, ref } from 'vue';
+import { computed, inject, onMounted, ref } from 'vue';
 import type { SpinableColor, SpinableDragEvent, SpinablePosition, SpinableSpinEvent, SpinableType } from '../interface/spinable';
 import { spinableContainerKey, useSpinable } from '../composables/useSpinable';
 import { SPINABLE_SHAPES, SPINABLE_STROKE } from '../utils/spinableGeometry';
+import { debug } from 'tone';
 
 const props = withDefaults(defineProps<{
   type?: SpinableType;
@@ -20,7 +21,7 @@ const props = withDefaults(defineProps<{
 
 const position = defineModel<SpinablePosition>('position', { required: true });
 const rotation = defineModel<number>('rotation', { required: true });
-const blip = defineModel<boolean>('blip', { required: true });
+const blip = defineModel<boolean>('blip', { required: false });
 
 const emit = defineEmits<{
   drag: [event: SpinableDragEvent];
@@ -31,6 +32,9 @@ const container = inject(spinableContainerKey);
 if (!container) throw new Error('SpinableComponent must be placed inside a SpinableContainer.');
 
 const svg = ref<SVGSVGElement | null>(null);
+// An SSR animation can finish before Vue attaches its animationend listener.
+const mounted = ref(false);
+onMounted(() => { mounted.value = true; });
 const type = computed(() => props.type);
 const color = computed(() => props.color);
 const path = computed(() => SPINABLE_SHAPES[type.value].path);
@@ -57,6 +61,8 @@ const styles = computed(() => ({
 }));
 
 function finishBlip() {
+  debug;
+  console.log("fim do blip");
   if (blip.value) blip.value = false;
 }
 </script>
@@ -67,7 +73,7 @@ function finishBlip() {
     class="spinable"
     :class="{
       'spinable--off': !turnedOn,
-      'spinable--blip': blip,
+      'spinable--blip': mounted && blip,
       'spinable--drag-locked': lockDrag,
       'spinable--spin-locked': lockSpin,
       'spinable--dragging': interactionState === 'dragging',
@@ -93,8 +99,16 @@ function finishBlip() {
         class="spinable__stroke"
         :stroke-width="SPINABLE_STROKE"
         stroke-linejoin="round"
-        @pointerdown="start($event, 'spinning', svg)"
         @animationend="finishBlip"
+      />
+      <path
+        :d="path"
+        class="spinable__spin-zone"
+        :stroke-width="SPINABLE_STROKE + 8"
+        stroke-linejoin="round"
+        fill="none"
+        stroke="transparent"
+        @pointerdown="start($event, 'spinning', svg)"
       />
       <path v-if="type === 'circle'" class="spinable__marker" d="M 50 13 V 25" stroke-width="4" stroke-linecap="round" />
     </g>
@@ -126,6 +140,11 @@ function finishBlip() {
 .spinable__stroke {
   fill: none;
   stroke: var(--spinable-stroke-color);
+  pointer-events: none;
+}
+
+.spinable__spin-zone {
+  touch-action: none;
   pointer-events: stroke;
   cursor: crosshair;
 }
@@ -137,15 +156,15 @@ function finishBlip() {
 }
 
 .spinable--drag-locked .spinable__fill,
-.spinable--spin-locked .spinable__stroke { cursor: not-allowed; }
+.spinable--spin-locked .spinable__spin-zone { cursor: not-allowed; }
 .spinable--dragging .spinable__fill,
-.spinable--dragging .spinable__stroke { cursor: grabbing; }
+.spinable--dragging .spinable__spin-zone { cursor: grabbing; }
 .spinable--spinning .spinable__fill,
-.spinable--spinning .spinable__stroke { cursor: crosshair; }
+.spinable--spinning .spinable__spin-zone { cursor: crosshair; }
 
-.spinable--blip .spinable__fill { animation: spinable-fill-blip 300ms linear; }
+.spinable--blip .spinable__fill { animation: spinable-fill-blip 100ms ease-out; }
 .spinable--blip .spinable__stroke,
-.spinable--blip .spinable__marker { animation: spinable-stroke-blip 300ms linear; }
+.spinable--blip .spinable__marker { animation: spinable-stroke-blip 100ms ease-out; }
 
 @keyframes spinable-fill-blip {
   0%, 100% { fill: var(--spinable-fill-color); }
