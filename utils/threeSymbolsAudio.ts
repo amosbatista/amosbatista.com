@@ -2,8 +2,8 @@ import type { SpinableBounds, SpinableProps } from '../interface/spinable';
 import { fitSize, safetyRadius } from './spinableGeometry';
 
 export const CLOCK_HZ = 32;
-//export const waveforms = { triangle: 'sawtooth', circle: 'sine', square: 'square' } as const;
-export const waveforms = { triangle: 'sawtooth', circle: 'sawtooth', square: 'sawtooth' } as const;
+export const waveforms = { triangle: 'sawtooth', circle: 'sine', square: 'square' } as const;
+
 //export const waveforms = { triangle: 'fattriangle', circle: 'fatsine', square: 'fatsquare' } as const;
 
 // Two ticks per shortest pulse, including its silent half. Zero means sustained.
